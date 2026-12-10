@@ -110,8 +110,8 @@ public class GameSettings : MonoBehaviour
     {
         LeftHandedMode = config != null && config.leftHandedDefault;
         Difficulty = config != null ? config.defaultDifficulty : GameConfig.Difficulty.Normal;
-        GridWidth = config != null ? Mathf.Max(1, config.gridWidth) : 10;
-        GridHeight = config != null ? Mathf.Max(1, config.gridHeight) : 10;
-        GeneratedEnemyCount = config != null ? Mathf.Max(0, config.generatedEnemyCount) : 3;
+        GridWidth = config != null ? Mathf.Max(1, config.gridWidth) : 40;
+        GridHeight = config != null ? Mathf.Max(1, config.gridHeight) : 40;
+        GeneratedEnemyCount = config != null ? Mathf.Max(0, config.generatedEnemyCount) : 5;
     }
 }

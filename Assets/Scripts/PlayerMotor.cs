@@ -8,11 +8,13 @@ public class PlayerMotor : MonoBehaviour
     [Header("Scene references")]
     [SerializeField] private CharacterController ctrl;
     [SerializeField] private Animator animator;
+    [SerializeField] private Camera gameplayCamera;
     [SerializeField] private Transform movementCamera;
     [SerializeField] private Transform visual;
     [SerializeField] private float visualYawOffset = 90f;
     [SerializeField] private float cameraDistance = 0.5f;
     [SerializeField] private float cameraHeight = 2f;
+    [SerializeField] private float cameraPitch = 25f;
 
     [Header("Movement (metres and seconds)")]
     [SerializeField, Min(0f)] private float walkSpeed = 4.7f;
@@ -33,12 +35,14 @@ public class PlayerMotor : MonoBehaviour
     public float CurrentSpeed { get; private set; }
     public bool IsCrouching { get; private set; }
     public Animator Animator => animator;
+    public Camera GameplayCamera => gameplayCamera;
 
     private float verticalSpeed;
     private float standingHeight;
     private Vector3 standingCenter;
     private float nextFootstep;
     private bool crouchLoopStarted;
+    private bool warnedMissingKeyboard;
     private static readonly int SpeedId = UnityEngine.Animator.StringToHash("Speed");
     private static readonly int CrouchStartId = UnityEngine.Animator.StringToHash("CrouchStart");
     private static readonly int IsCrouchingId = UnityEngine.Animator.StringToHash("IsCrouching");
@@ -56,7 +60,22 @@ public class PlayerMotor : MonoBehaviour
         PlayerController legacyController = GetComponent<PlayerController>();
         if (legacyController != null) legacyController.enabled = false;
         if (animator == null) animator = GetComponentInChildren<Animator>();
-        if (movementCamera == null && Camera.main != null) movementCamera = Camera.main.transform;
+        if (gameplayCamera == null) gameplayCamera = GetComponentInChildren<Camera>(true);
+        if (gameplayCamera != null)
+        {
+            movementCamera = gameplayCamera.transform;
+            gameplayCamera.enabled = true;
+            gameplayCamera.tag = "MainCamera";
+            foreach (Camera sceneCamera in FindObjectsOfType<Camera>())
+            {
+                if (sceneCamera != gameplayCamera && sceneCamera.CompareTag("MainCamera"))
+                    sceneCamera.enabled = false;
+            }
+        }
+        else if (movementCamera == null && Camera.main != null)
+        {
+            movementCamera = Camera.main.transform;
+        }
         if (visual == null && animator != null) visual = animator.transform;
 
         if (visual != null)
@@ -74,14 +93,17 @@ public class PlayerMotor : MonoBehaviour
         if (movementCamera != null)
         {
             movementCamera.localPosition = new Vector3(0f, cameraHeight, -cameraDistance);
-            Vector3 localAngles = movementCamera.localEulerAngles;
-            float initialPitch = NormalizeAngle(localAngles.x);
-            float initialYaw = NormalizeAngle(localAngles.y);
+            float initialYaw = movementCamera.localEulerAngles.y;
+            if (initialYaw > 180f) initialYaw -= 360f;
             if (Mathf.Abs(initialYaw) > 0.01f)
             {
                 transform.Rotate(Vector3.up, initialYaw, Space.Self);
-                movementCamera.localRotation = Quaternion.Euler(initialPitch, 0f, 0f);
             }
+            movementCamera.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
+        }
+        else
+        {
+            Debug.LogError("PlayerMotor requires a camera on the player prefab or an assigned movement camera.", this);
         }
     }
 
@@ -91,6 +113,11 @@ public class PlayerMotor : MonoBehaviour
         if (dt <= 0f || ctrl == null || !ctrl.enabled) return;
 
         Keyboard keyboard = Keyboard.current;
+        if (keyboard == null && !warnedMissingKeyboard)
+        {
+            Debug.LogWarning("No keyboard device is available to PlayerMotor. Check the active Input System and connected devices.", this);
+            warnedMissingKeyboard = true;
+        }
         float forwardInput = 0f;
         float turnInput = 0f;
         bool running = false;
@@ -98,15 +125,18 @@ public class PlayerMotor : MonoBehaviour
         GameSettings settings = GameSettings.Instance;
         Key forwardKey = settings != null ? settings.ForwardKey : Key.W;
         Key backwardKey = settings != null ? settings.BackwardKey : Key.S;
-        Key turnLeftKey = settings != null ? settings.TurnLeftKey : Key.A;
-        Key turnRightKey = settings != null ? settings.TurnRightKey : Key.D;
-
-        if (!MovementLocked && keyboard != null)
+        if (!MovementLocked && !PanelInputBlocker.IsBlocking && keyboard != null)
         {
-            turnInput = (keyboard[turnRightKey].isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f)
-                       - (keyboard[turnLeftKey].isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
-            forwardInput = (keyboard[forwardKey].isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f)
-                          - (keyboard[backwardKey].isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
+            bool leftTurnPressed = keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed;
+            bool rightTurnPressed = keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed;
+            if (settings != null && settings.LeftHandedMode)
+            {
+                leftTurnPressed |= keyboard.kKey.isPressed;
+                rightTurnPressed |= keyboard.semicolonKey.isPressed;
+            }
+            turnInput = (rightTurnPressed ? 1f : 0f) - (leftTurnPressed ? 1f : 0f);
+            forwardInput = (keyboard[forwardKey].isPressed || keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f)
+                          - (keyboard[backwardKey].isPressed || keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
             running = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             wantsToCrouch = keyboard[crouchKey].isPressed || keyboard.cKey.isPressed;
 
@@ -147,12 +177,6 @@ public class PlayerMotor : MonoBehaviour
             NoiseBus.Emit(transform.position, sprintHearingRadius);
             nextFootstep = Time.time + footstepInterval;
         }
-    }
-
-    private static float NormalizeAngle(float angle)
-    {
-        if (angle > 180f) angle -= 360f;
-        return angle;
     }
 
     private void AlignVisualToController()

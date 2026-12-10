@@ -17,6 +17,7 @@ namespace NightShift
         public Animator animator;
         public float animationDampTime = 0.1f;
         public Transform[] patrolPoints = new Transform[0];
+        public float[] patrolWaitTimes = new float[0];
         public LayerMask sightBlockers;
 
         [Header("Perception")]
@@ -27,6 +28,7 @@ namespace NightShift
         public float senseInterval = 0.12f;
         public float sightMemory = 1.25f;
         public float catchDistance = 0.9f;
+        public float hearingRadius = 12f;
 
         [Header("Movement and timing")]
         public float patrolSpeed = 2.1f;
@@ -63,6 +65,9 @@ namespace NightShift
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            int defaultLayer = LayerMask.NameToLayer("Default");
+            if (defaultLayer >= 0)
+                sightBlockers |= 1 << defaultLayer;
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (visual == null) visual = transform.Find("Visual");
             if (visual != null)
@@ -73,6 +78,14 @@ namespace NightShift
                                                          angles.z);
             }
         }
+
+        public void Configure(PlayerMotor targetPlayer, GameSession session, Transform[] points)
+        {
+            player = targetPlayer;
+            game = session;
+            patrolPoints = points;
+        }
+
         private void OnEnable() => NoiseBus.NoiseEmitted += HearNoise;
         private void OnDisable()
         {
@@ -142,7 +155,10 @@ namespace NightShift
                     if (MoveTowards(patrolPoints[patrolIndex].position))
                     {
                         pauseElapsed += Time.deltaTime;
-                        if (pauseElapsed >= patrolPause)
+                        float waypointWait = patrolWaitTimes != null && patrolIndex < patrolWaitTimes.Length
+                            ? Mathf.Max(0f, patrolWaitTimes[patrolIndex])
+                            : patrolPause;
+                        if (pauseElapsed >= waypointWait)
                         {
                             patrolIndex = (patrolIndex + 1) % patrolPoints.Length;
                             ClearGoal();
@@ -295,7 +311,7 @@ namespace NightShift
             if (!configurationValid || !perceptionEnabled || !game.IsPlaying) return;
             // Vision has priority. A noise must not pull a guard off a visible target.
             if (currentState == State.Chase || CanSeePlayer()) return;
-            if (HorizontalDistance(transform.position, position) > radius) return;
+            if (HorizontalDistance(transform.position, position) > Mathf.Min(radius, hearingRadius)) return;
             lastKnownPosition = position;
             EnterState(State.Investigate);
         }

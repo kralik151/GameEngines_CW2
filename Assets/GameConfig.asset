@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::GameConfig
   leftHandedDefault: 0
-  gridWidth: 10
-  gridHeight: 10
-  generatedEnemyCount: 3
+	gridWidth: 40
+  gridHeight: 40
+	generatedEnemyCount: 5
   defaultDifficulty: 1
   easyChaseSpeedMultiplier: 0.8
   normalChaseSpeedMultiplier: 1

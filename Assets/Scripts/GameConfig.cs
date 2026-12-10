@@ -14,9 +14,9 @@ public class GameConfig : ScriptableObject
     public bool leftHandedDefault;
 
     [Header("Procedural level")]
-    [Min(1)] public int gridWidth = 10;
-    [Min(1)] public int gridHeight = 10;
-    [Min(0)] public int generatedEnemyCount = 3;
+    [Min(1)] public int gridWidth = 40;
+    [Min(1)] public int gridHeight = 40;
+    [Min(0)] public int generatedEnemyCount = 5;
 
     [Header("Difficulty")]
     public Difficulty defaultDifficulty = Difficulty.Normal;

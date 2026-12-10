@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
-using NightShift;
+using SentinelAI = global::QuietHours.SentinelAI;
 
 [CustomEditor(typeof(SentinelAI))]
-public sealed class SentinelAIEditor : Editor
+public sealed class QuietHoursEditor : Editor
 {
     private SerializedProperty patrolPointsProperty;
     private SerializedProperty patrolWaitTimesProperty;

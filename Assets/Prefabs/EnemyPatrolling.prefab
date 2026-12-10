@@ -874,7 +874,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3a3cf56714171d345b8f704a6d1d08a3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NightShift.SentinelAI
+  m_EditorClassIdentifier: Assembly-CSharp::QuietHours.SentinelAI
   player: {fileID: 0}
   game: {fileID: 0}
   visual: {fileID: 4839553061302051424}

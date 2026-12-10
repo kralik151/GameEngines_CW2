@@ -337,10 +337,10 @@ public class ProceduralLevelGenerator : MonoBehaviour
         for (int i = 0; i < spawnCount; i++)
         {
             GameObject enemy = Instantiate(enemyPrefab, CellPosition(candidates[i]), Quaternion.identity, generatedRoot);
-            NightShift.SentinelAI ai = enemy.GetComponent<NightShift.SentinelAI>();
+            QuietHours.SentinelAI ai = enemy.GetComponent<QuietHours.SentinelAI>();
             if (ai == null)
             {
-                Debug.LogError("Enemy prefab must have SentinelAI on its root.", enemy);
+                Debug.LogError("Enemy prefab must have the QuietHours component on its root.", enemy);
                 continue;
             }
             Transform[] patrolPoints = CreatePatrolPoints(width, height, i);

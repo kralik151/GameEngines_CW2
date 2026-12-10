@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace NightShift
+namespace QuietHours
 {
     [RequireComponent(typeof(NavMeshAgent))]
     public class SentinelAI : MonoBehaviour
@@ -115,7 +115,7 @@ namespace NightShift
                 UpdateAnimation(0f);
                 if (!warnedOffMesh)
                 {
-                    Debug.LogWarning("Sentinel is not on its NavMesh. Bake the matching Humanoid surface and put its feet on blue floor.", this);
+                    Debug.LogWarning("Guard is not on its NavMesh. Bake the matching Humanoid surface and put its feet on blue floor.", this);
                     warnedOffMesh = true;
                 }
                 return;
